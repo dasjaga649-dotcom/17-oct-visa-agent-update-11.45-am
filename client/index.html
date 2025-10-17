@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Visa AI Agent</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Lottie player -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.10.0/lottie.min.js"></script>
+  <!-- Markdown renderer (marked) and sanitizer (DOMPurify) -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@2.4.0/dist/purify.min.js"></script>
+  <style>
+    /* Set font to Inter (Tailwind default) and ensure full height */
+    body {
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      background-color: #ffffff;
+      /* Page background image */
+      background-image: linear-gradient(rgba(255,255,255,0.85), rgba(255,255,255,0.85)), url('https://cdn.builder.io/api/v1/image/assets%2F779fae0fa7f6427f8dcb58b436257932%2Fbeb5dd03df304d3fa00e8594b7605231?format=webp&width=1600');
+      background-size: cover;
+      background-position: center top;
+      background-repeat: no-repeat;
+      background-attachment: fixed;
+    }
+    /* Custom scrollbar for chat history */
+    #chat-history::-webkit-scrollbar {
+      width: 6px;
+    }
+    #chat-history::-webkit-scrollbar-thumb {
+      background-color: #cbd5e1; /* Slate-300 */
+      border-radius: 3px;
+    }
+    #chat-history::-webkit-scrollbar-track {
+      background-color: transparent;
+    }
+    /* Main transition class for dynamic changes - Unified to 300ms */
+    .transition-transform-layout {
+      transition: max-width 0.3s ease-in-out, height 0.3s ease-in-out, box-shadow 0.3s ease-in-out, opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+    }
+  </style>
+</head>
+<body class="p-0">
+
+  <!-- Fixed Navigation Bar (Always visible at the top) -->
+  <nav class="fixed top-0 left-0 w-full bg-white bg-opacity-90 backdrop-blur-sm shadow-md py-4 z-10">
+    <div class="flex items-center justify-between max-w-7xl mx-auto px-4 sm:px-8">
+      <!-- Left: Brand Name -->
+      <h1 class="text-xl sm:text-2xl font-extrabold text-blue-800">Hutech Visa Assistance</h1>
+      <!-- Right: Navigation Links -->
+      <div class="space-x-4 text-gray-700 font-medium text-sm sm:text-base">
+        <a href="#" class="hover:text-blue-600 transition duration-150">Home</a>
+        <a href="#" class="hover:text-blue-600 transition duration-150">Contact Us</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content Wrapper (Now the primary Flex container) -->
+  <div id="main-content-area" class="relative flex w-full max-w-8xl mx-auto items-center min-h-screen pt-24 pb-4 px-4 sm:px-8 transition-all duration-300 justify-between">
+
+    <!-- LEFT SIDE INFO PANEL -->
+    <div id="info-panel" class="w-full max-w-lg p-8 space-y-8 hidden md:block opacity-100 transition-transform-layout transform translate-x-0">
+      <h2 class="text-5xl font-extrabold leading-tight">
+        <span class="text-blue-700">Hutech</span> – <span class="text-gray-800">Your Intelligent Visa Assistance Agent</span>
+      </h2>
+      <p class="text-lg text-gray-600 leading-relaxed pt-2">
+        Hutech helps travelers and applicants simplify every stage of their visa journey—from understanding eligibility to submitting complete documentation. Acting as a virtual consultant, our AI answers questions, compares requirements, and builds personalized timelines tailored to your immigration goals.
+      </p>
+    </div>
+
+    <!-- Right Side Chat Interface Container -->
+    <div id="mobile-screen" class="absolute right-6 top-28 w-full max-w-sm h-[80vh] min-h-[600px] bg-white rounded-3xl shadow-2xl flex flex-col overflow-hidden transition-transform-layout">
+
+      <!-- Header -->
+      <header class="p-4 bg-blue-600 text-white flex items-center justify-between shadow-md rounded-t-3xl">
+        <!-- Title and Status Group -->
+        <div class="flex items-center space-x-3">
+          <i data-lucide="shield-check" class="w-6 h-6"></i>
+          <!-- Stacked Title and Status -->
+          <div class="flex flex-col items-start">
+            <h1 class="text-xl font-bold leading-none">Visa AI Agent</h1>
+            <!-- Online Indicator with Text -->
+            <div class="flex items-center space-x-1 text-sm text-green-300">
+              <div class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+              <span>online</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top Right Controls -->
+        <div class="flex items-center space-x-2">
+          <!-- View Toggle Button -->
+          <button id="view-toggle" class="p-1 rounded-full hover:bg-blue-700 transition duration-150" title="Toggle Desktop View">
+            <i data-lucide="monitor" class="w-5 h-5"></i>
+          </button>
+          <i data-lucide="more-vertical" class="w-5 h-5 cursor-pointer"></i>
+        </div>
+      </header>
+
+      <!-- Chat History Area -->
+      <main id="chat-history" class="relative flex-grow p-4 space-y-4 overflow-y-auto">
+        <!-- Typing / searching animation overlay (hidden by default) -->
+
+        <!-- AI Welcome Message -->
+        <div class="flex justify-start">
+          <div class="bg-blue-100 text-blue-900 p-3 rounded-xl rounded-tl-none max-w-[85%] shadow-sm">
+            <p class="font-semibold text-sm">Hello! I'm your Visa AI Agent. I can guide you through the application process and answer your immigration questions. How can I assist you today?</p>
+            <span class="text-xs text-blue-500 block text-right mt-1">10:00 AM</span>
+          </div>
+        </div>
+
+        <!-- User Message Mock -->
+        <div class="flex justify-end">
+          <div class="bg-blue-600 text-white p-3 rounded-xl rounded-br-none max-w-[85%] shadow-md">
+            <p class="text-sm">I'm applying for a US tourist visa (B2). What documents do I need to prepare?</p>
+            <span class="text-xs text-blue-200 block text-right mt-1">10:02 AM</span>
+          </div>
+        </div>
+
+        <!-- AI Response Mock -->
+        <div class="flex justify-start">
+          <div class="bg-blue-100 text-blue-900 p-3 rounded-xl rounded-tl-none max-w-[85%] shadow-sm">
+            <p class="text-sm">Certainly. For a B-2 visa, you will generally need your passport, the DS-160 confirmation page, the visa application fee payment receipt, a recent photograph, and proof of strong ties to your home country (e.g., job, family, property).</p>
+            <span class="text-xs text-blue-500 block text-right mt-1">10:03 AM</span>
+          </div>
+        </div>
+
+      </main>
+
+
+      <!-- Input Area -->
+      <div class="p-4 border-t border-gray-200 bg-gray-50">
+        <div class="flex items-center">
+          <div class="relative flex-grow">
+            <input id="user-input" type="text" placeholder="Ask your question or type a document name..."
+              class="w-full pr-12 p-3 border border-gray-300 rounded-full focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200 shadow-inner text-sm" />
+
+            <button onclick="sendMessage()" id="send-button" title="Send"
+              class="absolute right-2 top-1/2 -translate-y-1/2 bg-blue-600 text-white h-9 w-9 flex items-center justify-center rounded-full hover:bg-blue-700 transition duration-150 shadow-md">
+              <i data-lucide="send" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Defensive init for Lucide (may fail if offline)
+      try {
+        if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+      } catch (err) {
+        console.warn('Lucide init failed', err);
+      }
+
+      // Query DOM elements after script runs; guard against missing elements
+      const chatHistory = document.getElementById('chat-history');
+      const userInput = document.getElementById('user-input');
+      const mobileScreen = document.getElementById('mobile-screen');
+      const viewToggleButton = document.getElementById('view-toggle');
+      const infoPanel = document.getElementById('info-panel');
+      const mainContentArea = document.getElementById('main-content-area');
+
+      // Persist a user id in localStorage so backend can keep history per-browser
+      let userId = null;
+      try {
+        userId = localStorage.getItem('hutech_user_id');
+        if (!userId && window.crypto && crypto.randomUUID) {
+          userId = crypto.randomUUID();
+          localStorage.setItem('hutech_user_id', userId);
+        }
+        if (!userId) {
+          // fallback simple id
+          userId = 'hutech_' + Math.random().toString(36).slice(2, 10);
+          localStorage.setItem('hutech_user_id', userId);
+        }
+      } catch (e) {
+        console.warn('Could not access localStorage, falling back to session id');
+        userId = 'hutech_' + Math.random().toString(36).slice(2, 10);
+      }
+
+      const transitionDuration = 300;
+
+      function toggleView() {
+        if (!mobileScreen) return;
+        const isSplitView = mobileScreen.classList.contains('max-w-sm');
+
+        if (isSplitView) {
+          if (infoPanel) infoPanel.classList.add('opacity-0', 'translate-x-[-100%]');
+
+          setTimeout(() => {
+            if (infoPanel) {
+              infoPanel.classList.add('hidden');
+              infoPanel.classList.remove('md:block');
+            }
+
+            // enlarge and center the fixed chat panel
+            mobileScreen.classList.remove('max-w-sm', 'shadow-2xl');
+            mobileScreen.classList.add('max-w-4xl', 'shadow-xl');
+
+            // position center on viewport
+            mobileScreen.style.right = 'auto';
+            mobileScreen.style.left = '50%';
+            mobileScreen.style.transform = 'translateX(-50%)';
+
+            if (viewToggleButton) {
+              viewToggleButton.innerHTML = '<i data-lucide="smartphone" class="w-5 h-5"></i>';
+              viewToggleButton.title = 'Toggle Split View';
+            }
+            try { if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons(); } catch (e) {}
+
+            setTimeout(scrollToBottom, transitionDuration);
+          }, transitionDuration);
+        } else {
+          // collapse: restore to right side fixed card
+          mobileScreen.classList.remove('max-w-4xl', 'shadow-xl');
+          mobileScreen.classList.add('max-w-sm', 'shadow-2xl');
+
+          // reset positioning to right edge
+          mobileScreen.style.left = '';
+          mobileScreen.style.transform = '';
+          mobileScreen.style.right = '6px';
+
+          if (infoPanel) {
+            infoPanel.classList.remove('hidden', 'opacity-0', 'translate-x-[-100%]');
+            infoPanel.classList.add('md:block');
+          }
+
+          setTimeout(() => {
+            if (viewToggleButton) {
+              viewToggleButton.innerHTML = '<i data-lucide="monitor" class="w-5 h-5"></i>';
+              viewToggleButton.title = 'Toggle Expanded View';
+            }
+            try { if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons(); } catch (e) {}
+            scrollToBottom();
+          }, transitionDuration);
+        }
+      }
+
+      function createUserMessage(text) {
+        const time = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        return `
+          <div class="flex justify-end">
+            <div class="bg-blue-600 text-white p-3 rounded-xl rounded-br-none max-w-[85%] shadow-md">
+              <p class="text-sm">${text}</p>
+              <span class="text-xs text-blue-200 block text-right mt-1">${time}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      function generateMockResponse(input) {
+        const lowerInput = input.toLowerCase();
+
+        if (lowerInput.includes('fee') || lowerInput.includes('cost')) {
+          return "The current B-2 visa application fee (MRV fee) is $185. Please check the official embassy website for any recent changes.";
+        }
+        if (lowerInput.includes('interview') || lowerInput.includes('appointment')) {
+          return "Interview scheduling varies greatly by country. We recommend checking the availability on the official consulate website and booking as soon as your DS-160 is complete.";
+        }
+        if (lowerInput.includes('document')) {
+          return "To upload documents, please use the paperclip icon next to the text box. If you're referring to a list of required documents, please specify the visa type.";
+        }
+        if (lowerInput.includes('thank') || lowerInput.includes('bye')) {
+          return "You're welcome! Feel free to ask if you have any other questions about your application.";
+        }
+        return "That's a great question! I've logged your query. To provide the most accurate advice, I need to know your destination country and your specific visa category (e.g., student, work, tourist).";
+      }
+
+      function scrollToBottom() {
+        if (!chatHistory) return;
+        chatHistory.scrollTop = chatHistory.scrollHeight;
+      }
+
+      // Typing overlay removed: no-op controller to avoid global overlay interfering with React UI
+      const typingContainer = null;
+      function showTypingAnimation() { /* no-op: controlled by React components */ }
+      function hideTypingAnimation() { /* no-op: controlled by React components */ }
+
+
+      async function sendMessage() {
+        if (!chatHistory || !userInput) {
+          console.warn('Chat elements missing, cannot send message');
+          return;
+        }
+
+        const text = userInput.value.trim();
+        if (text === "") return;
+
+        // show user message immediately
+        chatHistory.innerHTML += createUserMessage(text);
+        userInput.value = '';
+        scrollToBottom();
+
+        // Insert a left-aligned Lottie typing indicator into chatHistory
+        const typingId = 'typing-indicator';
+        // remove existing if present
+        const prev = document.getElementById(typingId);
+        if (prev) prev.remove();
+
+        const typingEl = document.createElement('div');
+        typingEl.id = typingId;
+        typingEl.className = 'flex justify-start';
+        typingEl.innerHTML = `
+          <div id="typing-gif-container" class="bg-blue-100 text-blue-900 p-3 rounded-xl rounded-tl-none max-w-[85%] shadow-sm" style="padding-left:12px;">
+            <img id="typing-gif" src="https://cdn.builder.io/o/assets%2Fe64dcf4ae3ae4e9c88b0bd1609bcd18e%2Fc19b5ca16b58490fbc4b8d19d26688a4?alt=media&token=94ee8b04-692c-4e20-9f3b-5858966def74&apiKey=e64dcf4ae3ae4e9c88b0bd1609bcd18e" style="width:220px;height:100px;object-fit:contain" alt="search loading" />
+          </div>
+        `;
+
+        // append typing indicator and scroll
+        chatHistory.appendChild(typingEl);
+        scrollToBottom();
+
+        // no Lottie JSON loading needed for GIF; skip
+        try {
+          // nothing to load here for GIF
+        } catch (e) {
+          console.warn('Typing GIF load error', e);
+        }
+
+        // Call backend API
+        try {
+          const res = await fetch('/api/visa/chat', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-user-id': userId || 'global_visa_user_session_1'
+            },
+            body: JSON.stringify({ userMessage: text }),
+          });
+
+          if (!res.ok) {
+            const txt = await res.text().catch(() => '');
+            console.error('API error', res.status, txt);
+            // fallback to mock response
+            const fallback = generateMockResponse(text);
+            appendAIMessage(fallback);
+            return;
+          }
+
+          const payload = await res.json().catch(() => null);
+          const reply = payload?.reply ?? payload?.message ?? payload?.result ?? null;
+
+          if (reply) {
+            appendAIMessage(reply);
+          } else {
+            // fallback
+            appendAIMessage('Sorry, I could not generate a response.');
+          }
+        } catch (err) {
+          console.error('Network or server error:', err);
+          appendAIMessage(generateMockResponse(text));
+        } finally {
+          // remove typing indicator (GIF) if present
+        try {
+          const t = document.getElementById(typingId);
+          if (t) {
+            // no lottie instance to destroy for GIF; just remove element
+            t.remove();
+          }
+        } catch (e) { /* ignore */ }
+        scrollToBottom();
+        }
+      }
+
+
+      function appendAIMessage(messageText) {
+        if (!chatHistory) return;
+        const time = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        let htmlContent = '';
+      try {
+        if (window.marked && window.DOMPurify) {
+          htmlContent = DOMPurify.sanitize(marked.parse(String(messageText || '')));
+        } else if (window.marked) {
+          htmlContent = marked.parse(String(messageText || ''));
+        } else {
+          // Fallback: escape HTML
+          htmlContent = String(messageText).replace(/[&<>]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+          htmlContent = '<p class="text-sm">' + htmlContent + '</p>';
+        }
+      } catch (err) {
+        console.warn('Markdown parse failed', err);
+        htmlContent = '<p class="text-sm">' + String(messageText) + '</p>';
+      }
+
+      const aiMessageHtml = `
+        <div class="flex justify-start">
+          <div class="bg-blue-100 text-blue-900 p-3 rounded-xl rounded-tl-none max-w-[85%] shadow-sm prose prose-sm" data-testid="ai-message">
+            ${htmlContent}
+            <span class="text-xs text-blue-500 block text-right mt-1">${time}</span>
+          </div>
+        </div>
+      `;
+      chatHistory.innerHTML += aiMessageHtml;
+      scrollToBottom();
+    }
+
+      // Expose sendMessage globally so inline onclick works
+      window.sendMessage = sendMessage;
+
+      // Function to render a stored chat message object from backend
+      function renderStoredMessage(msg) {
+        if (!msg) return;
+        // msg has: id, userId, message, response, isUser, timestamp
+        if (msg.isUser) {
+          chatHistory.innerHTML += createUserMessage(msg.message || '');
+        } else {
+          const text = msg.message ?? msg.response ?? '';
+          appendAIMessage(text);
+        }
+      }
+
+      async function loadHistory() {
+        if (!chatHistory || !userId) return;
+        try {
+          const res = await fetch(`/api/visa/history/${encodeURIComponent(userId)}`);
+          if (!res.ok) return;
+          const payload = await res.json().catch(() => null);
+          const messages = payload?.messages || payload || [];
+          if (Array.isArray(messages)) {
+            // sort by timestamp if present
+            messages.sort((a,b) => new Date(a.timestamp || 0) - new Date(b.timestamp || 0));
+            messages.forEach((m) => renderStoredMessage(m));
+            setTimeout(scrollToBottom, 100);
+          }
+        } catch (err) {
+          console.warn('Failed to load history', err);
+        }
+      }
+
+      // Safe event bindings
+      if (userInput) {
+        userInput.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            sendMessage();
+          }
+        });
+      } else {
+        console.warn('user-input element not found');
+      }
+
+      if (viewToggleButton) {
+        viewToggleButton.addEventListener('click', toggleView);
+      }
+
+      // Initial load
+      window.addEventListener('load', () => {
+        try { loadHistory(); } catch (e) { /* ignore */ }
+        try {
+          // Demo flag handled by React components now
+        } catch (e) { /* ignore */ }
+      });
+    })();
+  </script>
+</body>
+</html>
